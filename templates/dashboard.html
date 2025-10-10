@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Signal Control Dashboard</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .control-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .status-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .chart-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn.danger {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+        }
+
+        .btn.success {
+            background: linear-gradient(45deg, #00d2d3, #54a0ff);
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .status-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .status-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .status-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .traffic-light {
+            width: 60px;
+            height: 180px;
+            background: #333;
+            border-radius: 30px;
+            margin: 20px auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .light {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #555;
+            transition: all 0.3s ease;
+        }
+
+        .light.red.active { background: #ff4757; box-shadow: 0 0 20px #ff4757; }
+        .light.yellow.active { background: #ffa502; box-shadow: 0 0 20px #ffa502; }
+        .light.green.active { background: #2ed573; box-shadow: 0 0 20px #2ed573; }
+
+        .queue-visualization {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .lane-queue {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .queue-bar {
+            height: 20px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 10px;
+            margin-top: 5px;
+            transition: width 0.3s ease;
+        }
+
+        .log-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        .log-entry.info { color: #2196F3; }
+        .log-entry.success { color: #4CAF50; }
+        .log-entry.warning { color: #FF9800; }
+        .log-entry.error { color: #F44336; }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚦 Traffic Signal Control Dashboard</h1>
+            <p>Reinforcement Learning-Based Adaptive Traffic Management</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="control-panel">
+                <h2>Control Panel</h2>
+                
+                <div style="margin: 20px 0;">
+                    <button id="startBtn" class="btn success">▶️ Start Simulation</button>
+                    <button id="stopBtn" class="btn danger" disabled>⏹️ Stop Simulation</button>
+                    <button id="resetBtn" class="btn">🔄 Reset</button>
+                </div>
+
+                <div style="margin: 20px 0;">
+                    <h3>Traffic Light Status</h3>
+                    <div class="traffic-light" id="trafficLight">
+                        <div class="light red" id="redLight"></div>
+                        <div class="light yellow" id="yellowLight"></div>
+                        <div class="light green" id="greenLight"></div>
+                    </div>
+                    <div style="text-align: center; margin-top: 10px;">
+                        <strong id="phaseText">Initializing...</strong>
+                    </div>
+                </div>
+
+                <div>
+                    <h3>Queue Lengths</h3>
+                    <div class="queue-visualization">
+                        <div class="lane-queue">
+                            <div>North Lane 1</div>
+                            <div class="queue-bar" id="queue-0" style="width: 0%"></div>
+                            <span id="queue-text-0">0</span>
+                        </div>
+                        <div class="lane-queue">
+                            <div>North Lane 2</div>
+                            <div class="queue-bar" id="queue-1" style="width: 0%"></div>
+                            <span id="queue-text-1">0</span>
+                        </div>
+                        <div class="lane-queue">
+                            <div>South Lane 1</div>
+                            <div class="queue-bar" id="queue-2" style="width: 0%"></div>
+                            <span id="queue-text-2">0</span>
+                        </div>
+                        <div class="lane-queue">
+                            <div>South Lane 2</div>
+                            <div class="queue-bar" id="queue-3" style="width: 0%"></div>
+                            <span id="queue-text-3">0</span>
+                        </div>
+                        <div class="lane-queue">
+                            <div>East Lane 1</div>
+                            <div class="queue-bar" id="queue-4" style="width: 0%"></div>
+                            <span id="queue-text-4">0</span>
+                        </div>
+                        <div class="lane-queue">
+                            <div>East Lane 2</div>
+                            <div class="queue-bar" id="queue-5" style="width: 0%"></div>
+                            <span id="queue-text-5">0</span>
+                        </div>
+                        <div class="lane-queue">
+                            <div>West Lane 1</div>
+                            <div class="queue-bar" id="queue-6" style="width: 0%"></div>
+                            <span id="queue-text-6">0</span>
+                        </div>
+                        <div class="lane-queue">
+                            <div>West Lane 2</div>
+                            <div class="queue-bar" id="queue-7" style="width: 0%"></div>
+                            <span id="queue-text-7">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="status-panel">
+                <h2>Performance Metrics</h2>
+                
+                <div class="status-grid">
+                    <div class="status-item">
+                        <div class="status-value" id="stepCount">0</div>
+                        <div class="status-label">Simulation Steps</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="totalReward">0</div>
+                        <div class="status-label">Total Reward</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="waitingTime">0</div>
+                        <div class="status-label">Total Waiting Time</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="vehiclesPassed">0</div>
+                        <div class="status-label">Vehicles Passed</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="agentType">Random</div>
+                        <div class="status-label">Agent Type</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="avgQueueLength">0</div>
+                        <div class="status-label">Avg Queue Length</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-panel">
+                <h3>Rewards Over Time</h3>
+                <div id="rewardChart" style="height: 300px;"></div>
+            </div>
+            <div class="chart-panel">
+                <h3>Waiting Times</h3>
+                <div id="waitingChart" style="height: 300px;"></div>
+            </div>
+        </div>
+
+        <div class="log-panel">
+            <h3>System Log</h3>
+            <div id="logContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Socket.IO connection
+        const socket = io();
+        
+        // Chart data storage
+        let rewardData = [];
+        let waitingData = [];
+        let stepData = [];
+        
+        // DOM elements
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const logContainer = document.getElementById('logContainer');
+        
+        // Initialize charts
+        function initCharts() {
+            // Reward chart
+            Plotly.newPlot('rewardChart', [{
+                x: [],
+                y: [],
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Reward',
+                line: { color: '#667eea' }
+            }], {
+                margin: { t: 20, r: 20, b: 40, l: 40 },
+                xaxis: { title: 'Steps' },
+                yaxis: { title: 'Reward' }
+            });
+            
+            // Waiting time chart
+            Plotly.newPlot('waitingChart', [{
+                x: [],
+                y: [],
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Waiting Time',
+                line: { color: '#764ba2' }
+            }], {
+                margin: { t: 20, r: 20, b: 40, l: 40 },
+                xaxis: { title: 'Steps' },
+                yaxis: { title: 'Total Waiting Time' }
+            });
+        }
+        
+        // Update charts
+        function updateCharts(data) {
+            if (data.step && data.reward !== undefined) {
+                rewardData.push(data.reward);
+                waitingData.push(data.waiting_time);
+                stepData.push(data.step);
+                
+                // Keep only last 500 points for performance
+                if (rewardData.length > 500) {
+                    rewardData = rewardData.slice(-500);
+                    waitingData = waitingData.slice(-500);
+                    stepData = stepData.slice(-500);
+                }
+                
+                // Update reward chart
+                Plotly.redraw('rewardChart', [{
+                    x: stepData,
+                    y: rewardData,
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: 'Reward',
+                    line: { color: '#667eea' }
+                }]);
+                
+                // Update waiting time chart
+                Plotly.redraw('waitingChart', [{
+                    x: stepData,
+                    y: waitingData,
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: 'Waiting Time',
+                    line: { color: '#764ba2' }
+                }]);
+            }
+        }
+        
+        // Update traffic light display
+        function updateTrafficLight(phase) {
+            const lights = {
+                red: document.getElementById('redLight'),
+                yellow: document.getElementById('yellowLight'),
+                green: document.getElementById('greenLight')
+            };
+            
+            // Reset all lights
+            Object.values(lights).forEach(light => light.classList.remove('active'));
+            
+            // Activate appropriate light based on phase
+            const phaseNames = ['NS Green', 'NS Yellow', 'EW Green', 'EW Yellow'];
+            document.getElementById('phaseText').textContent = phaseNames[phase] || 'Unknown';
+            
+            if (phase === 0 || phase === 2) { // Green phases
+                lights.green.classList.add('active');
+            } else if (phase === 1 || phase === 3) { // Yellow phases
+                lights.yellow.classList.add('active');
+            }
+        }
+        
+        // Update queue visualization
+        function updateQueues(queueLengths) {
+            if (queueLengths && queueLengths.length === 8) {
+                const maxQueue = 50; // Maximum queue length for scaling
+                
+                queueLengths.forEach((length, index) => {
+                    const percentage = Math.min((length / maxQueue) * 100, 100);
+                    const queueBar = document.getElementById(`queue-${index}`);
+                    const queueText = document.getElementById(`queue-text-${index}`);
+                    
+                    if (queueBar && queueText) {
+                        queueBar.style.width = `${percentage}%`;
+                        queueText.textContent = Math.round(length);
+                    }
+                });
+            }
+        }
+        
+        // Add log entry
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            // Keep only last 50 log entries
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.firstChild);
+            }
+        }
+        
+        // Event listeners
+        startBtn.addEventListener('click', () => {
+            socket.emit('start_simulation');
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+        });
+        
+        stopBtn.addEventListener('click', () => {
+            socket.emit('stop_simulation');
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        });
+        
+        resetBtn.addEventListener('click', () => {
+            socket.emit('reset_simulation');
+            rewardData = [];
+            waitingData = [];
+            stepData = [];
+            initCharts();
+            logContainer.innerHTML = '';
+            addLog('Simulation reset', 'info');
+        });
+        
+        // Socket event handlers
+        socket.on('connect', () => {
+            addLog('Connected to server', 'success');
+        });
+        
+        socket.on('simulation_started', () => {
+            addLog('Simulation started', 'success');
+        });
+        
+        socket.on('simulation_stopped', () => {
+            addLog('Simulation stopped', 'warning');
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        });
+        
+        socket.on('simulation_reset', () => {
+            addLog('Simulation reset', 'info');
+        });
+        
+        socket.on('simulation_update', (data) => {
+            const { current_state, latest_data } = data;
+            
+            // Update status display
+            document.getElementById('stepCount').textContent = current_state.step || 0;
+            document.getElementById('totalReward').textContent = Math.round(current_state.total_reward || 0);
+            document.getElementById('agentType').textContent = current_state.agent_type || 'Random';
+            
+            // Update traffic light
+            updateTrafficLight(current_state.current_phase);
+            
+            // Update queues
+            updateQueues(current_state.queue_lengths);
+            
+            // Update charts
+            if (latest_data) {
+                updateCharts(latest_data);
+                
+                // Update additional metrics
+                document.getElementById('waitingTime').textContent = Math.round(latest_data.waiting_time || 0);
+                
+                if (current_state.queue_lengths) {
+                    const avgQueue = current_state.queue_lengths.reduce((a, b) => a + b, 0) / current_state.queue_lengths.length;
+                    document.getElementById('avgQueueLength').textContent = avgQueue.toFixed(1);
+                }
+            }
+        });
+        
+        socket.on('episode_completed', (data) => {
+            addLog(`Episode completed - Reward: ${Math.round(data.total_reward)}, Steps: ${data.total_steps}`, 'success');
+        });
+        
+        socket.on('simulation_error', (data) => {
+            addLog(`Simulation error: ${data.error}`, 'error');
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+        });
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            addLog('Dashboard initialized', 'info');
+            
+            // Load initial status
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.current_state) {
+                        updateTrafficLight(data.current_state.current_phase);
+                        updateQueues(data.current_state.queue_lengths);
+                    }
+                })
+                .catch(error => {
+                    addLog(`Error loading status: ${error}`, 'error');
+                });
+        });
+    </script>
+</body>
+</html>
