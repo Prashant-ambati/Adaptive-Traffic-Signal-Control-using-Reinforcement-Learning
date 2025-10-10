@@ -14,7 +14,7 @@ setup(
     description="Adaptive Traffic Signal Control using Reinforcement Learning",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/yourusername/traffic-signal-control",
+    url="https://github.com/Prashant-ambati/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning",
     packages=find_packages(),
     classifiers=[
         "Development Status :: 4 - Beta",

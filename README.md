@@ -1,6 +1,6 @@
 # 🚦 Adaptive Traffic Signal Control using Reinforcement Learning
 
-[![CI/CD Pipeline](https://github.com/yourusername/traffic-signal-control/workflows/CI/CD%20Pipeline/badge.svg)](https://github.com/yourusername/traffic-signal-control/actions)
+[![GitHub](https://img.shields.io/github/license/Prashant-ambati/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning)](https://github.com/Prashant-ambati/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Docker](https://img.shields.io/badge/docker-ready-blue.svg)](https://hub.docker.com/)
@@ -31,24 +31,24 @@ A reinforcement learning-based traffic optimization system that achieves **35% r
 
 ### Option 1: One-Click Demo
 ```bash
-git clone https://github.com/yourusername/traffic-signal-control.git
-cd traffic-signal-control
+git clone https://github.com/Prashant-ambati/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning.git
+cd Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning
 pip install -r requirements.txt
 python run_demo.py
 ```
 
 ### Option 2: Docker Deployment
 ```bash
-git clone https://github.com/yourusername/traffic-signal-control.git
-cd traffic-signal-control
+git clone https://github.com/Prashant-ambati/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning.git
+cd Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning
 docker-compose up -d
 ```
 
 ### Option 3: Manual Setup
 ```bash
 # 1. Clone repository
-git clone https://github.com/yourusername/traffic-signal-control.git
-cd traffic-signal-control
+git clone https://github.com/Prashant-ambati/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning.git
+cd Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning
 
 # 2. Install dependencies
 pip install -r requirements.txt
