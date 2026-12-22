@@ -1,5 +1,13 @@
 # 🚦 Adaptive Traffic Signal Control using Reinforcement Learning
 
+**[Try the interactive demo](https://prashant-ambati.github.io/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning/)** · [Demo source](docs/demo.js) · No sign-in required
+
+Train a small Q-learning controller and compare it with a timed signal under identical traffic.
+
+Two queues, one vehicle served per second and one second lost on each phase change. This browser model uses a discrete state space. The full intersection environment is in the repository.
+
+Run locally with `python3 -m http.server 8000 --directory docs` and open http://localhost:8000.
+
 [![GitHub](https://img.shields.io/github/license/Prashant-ambati/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning)](https://github.com/Prashant-ambati/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
