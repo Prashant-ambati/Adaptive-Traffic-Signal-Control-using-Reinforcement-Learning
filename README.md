@@ -1,6 +1,6 @@
 # 🚦 Adaptive Traffic Signal Control using Reinforcement Learning
 
-**[Try the interactive demo](https://prashant-ambati.github.io/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning/)** · [Demo source](docs/demo.js) · No sign-in required
+[Showcase](https://prashant-ambati.github.io/Prashant-ambati/showcases/traffic-signal-lab/) · **[Open live app](https://prashant-ambati.github.io/Adaptive-Traffic-Signal-Control-using-Reinforcement-Learning/)** · [App source](docs/demo.js) · No sign-in required
 
 Train a small Q-learning controller and compare it with a timed signal under identical traffic.
 
@@ -106,3 +106,6 @@ python app.py
 ## License
 
 MIT License - see LICENSE file for details
+## Browser workspace
+
+Use the run library to save up to 12 reports in this browser and compare them side by side. Export a current run as CSV or JSON, or import a JSON report from this app. Reports include entered text and results. Review them before sharing. Uploaded image pixels are excluded.

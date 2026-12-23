@@ -104,6 +104,7 @@ $('#reset').onclick = () => location.reload()
 slider('ns', 'North–south arrivals per minute', 32, 0, 60)
 slider('ew', 'East–west arrivals per minute', 18, 0, 60)
 slider('rounds', 'Training episodes', 80, 0, 200, 10)
+slider('seed', 'Evaluation seed', 42, 1, 999)
 function render() {
   const q = new Map()
   function run(seed, learn, fixed = false) {
@@ -149,8 +150,8 @@ function render() {
     return { trace, wait, passed }
   }
   for (let i = 0; i < num('rounds'); i++) run(7000 + i, true)
-  const a = run(765432, false),
-    b = run(765432, false, true)
+  const a = run(num('seed'), false),
+    b = run(num('seed'), false, true)
   out.innerHTML =
     hero(
       'Queue time saved versus fixed · 10 minutes',
@@ -173,6 +174,21 @@ function render() {
     ' served by the learned policy · ' +
     b.passed +
     ' by the timer</p>'
+  const gaps = Array.from({ length: 20 }, (_, i) => {
+    const seed = num('seed') + i
+    return run(seed, false, true).wait - run(seed, false).wait
+  })
+  out.innerHTML +=
+    '<p>20 paired traffic streams · ' +
+    gaps.filter((x) => x > 0).length +
+    ' wins · ' +
+    gaps.filter((x) => x === 0).length +
+    ' ties</p>Mean queue time saved · ' +
+    (sum(gaps) / 20).toFixed(1) +
+    ' vehicle-seconds · range ' +
+    Math.min(...gaps) +
+    ' to ' +
+    Math.max(...gaps)
 }
 
 render()
